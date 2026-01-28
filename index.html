@@ -1,0 +1,313 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Absensi Pramuka Praskhor</title>
+    
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;700;800&display=swap" rel="stylesheet">
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.5.25/jspdf.plugin.autotable.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+
+    <style>
+        :root {
+            --primary-blue: #1e40af;
+            --soft-green: #22c55e;
+            --light-green: #dcfce7;
+            --white: #ffffff;
+            --bg-abu: #f1f5f9;
+            --text-dark: #1e293b;
+            --text-gray: #64748b;
+            --border: #e2e8f0;
+            --shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1);
+        }
+
+        * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Plus Jakarta Sans', sans-serif; }
+        body { background-color: var(--bg-abu); color: var(--text-dark); line-height: 1.6; }
+        .hidden { display: none !important; }
+
+        /* Login Section */
+        #login-page {
+            min-height: 100vh; display: flex; align-items: center; justify-content: center;
+            background: linear-gradient(135deg, var(--primary-blue) 0%, #3b82f6 100%); padding: 20px;
+        }
+        .login-card {
+            background: var(--white); padding: 40px; border-radius: 28px;
+            width: 100%; max-width: 450px; text-align: center; box-shadow: 0 25px 50px -12px rgba(0,0,0,0.3);
+        }
+        .logo-circle {
+            width: 80px; height: 80px; background: var(--light-green); border-radius: 22px;
+            display: flex; align-items: center; justify-content: center; margin: 0 auto 20px; color: var(--soft-green);
+        }
+
+        /* Dashboard Header */
+        header {
+            background: var(--white); padding: 15px 5%; display: flex; justify-content: space-between;
+            align-items: center; box-shadow: 0 2px 10px rgba(0,0,0,0.05); position: sticky; top: 0; z-index: 100;
+        }
+        .brand { display: flex; align-items: center; gap: 10px; color: var(--primary-blue); font-weight: 800; font-size: 1.2rem; }
+
+        /* Layout Container */
+        .container { max-width: 1100px; margin: 30px auto; padding: 0 20px; animation: fadeIn 0.5s ease; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+
+        .card { background: var(--white); padding: 25px; border-radius: 20px; box-shadow: var(--shadow); margin-bottom: 25px; border: 1px solid var(--border); }
+        .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 20px; }
+
+        /* Buttons & Forms */
+        .input-group { text-align: left; margin-bottom: 20px; }
+        label { display: block; margin-bottom: 8px; font-weight: 600; font-size: 0.9rem; }
+        select, input { width: 100%; padding: 14px; border: 2px solid var(--border); border-radius: 12px; font-size: 1rem; transition: 0.3s; }
+        select:focus, input:focus { border-color: var(--primary-blue); outline: none; }
+
+        .btn { 
+            padding: 16px; border: none; border-radius: 12px; font-weight: 700; cursor: pointer; 
+            display: flex; align-items: center; justify-content: center; gap: 10px; transition: 0.3s;
+        }
+        .btn-primary { background: var(--soft-green); color: white; box-shadow: 0 4px 0 #16a34a; }
+        .btn-primary:hover { transform: translateY(-2px); box-shadow: 0 6px 0 #16a34a; }
+
+        /* Absen Buttons */
+        .btn-absen { height: 160px; border-radius: 24px; font-size: 1.2rem; color: white; border: none; cursor: pointer; transition: 0.3s; }
+        .btn-in { background: var(--primary-blue); box-shadow: 0 8px 0 #173691; }
+        .btn-out { background: #f59e0b; box-shadow: 0 8px 0 #d97706; }
+        .btn-absen:active { transform: translateY(4px); box-shadow: none; }
+
+        /* Table & List */
+        .table-wrap { overflow-x: auto; margin-top: 15px; }
+        table { width: 100%; border-collapse: collapse; }
+        th { text-align: left; padding: 12px; background: #f8fafc; color: var(--text-gray); font-size: 0.8rem; text-transform: uppercase; }
+        td { padding: 15px 12px; border-bottom: 1px solid var(--border); }
+
+        /* Upload Area */
+        .upload-zone {
+            border: 2px dashed var(--primary-blue); background: #eff6ff;
+            padding: 30px; border-radius: 20px; text-align: center; cursor: pointer; transition: 0.3s;
+        }
+        .upload-zone:hover { background: #dbeafe; }
+        .file-info { margin-top: 10px; font-size: 0.85rem; color: var(--primary-blue); font-weight: 600; }
+
+        @media (max-width: 768px) {
+            .grid-2 { grid-template-columns: 1fr; }
+            .brand span { display: none; }
+        }
+    </style>
+</head>
+<body>
+
+    <div id="login-page">
+        <div class="login-card">
+            <div class="logo-circle"><i data-lucide="tent-tree" size="40"></i></div>
+            <h1 style="color: var(--primary-blue); font-weight: 800; font-size: 1.8rem;">PRASKHOR</h1>
+            <p style="color: var(--text-gray); margin-bottom: 30px;">Digital Attendance System</p>
+            
+            <div class="input-group">
+                <label>Masuk Sebagai</label>
+                <select id="role-select">
+                    <optgroup label="Siswa">
+                        <option value="siswa">Kelas X Akuntansi</option>
+                        <option value="siswa">Kelas X DKV 1</option>
+                        <option value="siswa">Kelas X DKV 2</option>
+                        <option value="siswa">Kelas X BD 1</option>
+                        <option value="siswa">Kelas X BD 2</option>
+                    </optgroup>
+                    <option value="guru">Guru (Pembina)</option>
+                    <option value="admin">Admin Sekolah</option>
+                </select>
+            </div>
+            
+            <div class="input-group">
+                <label>Nomor Induk / Username</label>
+                <input type="text" id="username" placeholder="Masukkan ID anda...">
+            </div>
+
+            <button class="btn btn-primary" style="width: 100%" onclick="app.login()">Masuk Sekarang</button>
+        </div>
+    </div>
+
+    <div id="dashboard" class="hidden">
+        <header>
+            <div class="brand"><i data-lucide="shield-check"></i> <span>PRASKHOR DIGITAL</span></div>
+            <div style="display: flex; align-items: center; gap: 15px;">
+                <div style="text-align: right;" class="hidden-mobile">
+                    <p id="user-display" style="font-weight: 700; font-size: 0.9rem;">User Name</p>
+                    <p id="role-display" style="font-size: 0.7rem; color: var(--text-gray);">Role User</p>
+                </div>
+                <button onclick="app.logout()" style="background: #fee2e2; border: none; padding: 10px; border-radius: 12px; color: #ef4444; cursor: pointer;"><i data-lucide="log-out" size="20"></i></button>
+            </div>
+        </header>
+
+        <main class="container">
+            <div id="view-siswa" class="role-section hidden">
+                <div class="card" style="background: var(--light-green); border: none;">
+                    <h2 style="color: var(--soft-green);">Salam Pramuka! ⚜️</h2>
+                    <p>Waktunya mencatat kehadiranmu hari ini.</p>
+                </div>
+                <div class="grid-2">
+                    <button class="btn-absen btn-in" onclick="app.doAbsen('Masuk')"><i data-lucide="log-in" size="44"></i> ABSEN MASUK</button>
+                    <button class="btn-absen btn-out" onclick="app.doAbsen('Pulang')"><i data-lucide="log-out" size="44"></i> ABSEN PULANG</button>
+                </div>
+                <div class="grid-2" style="margin-top: 25px;">
+                    <div class="card">
+                        <h3><i data-lucide="calendar"></i> Kalender</h3>
+                        <div style="height: 150px; background: #f8fafc; border-radius: 15px; margin-top: 15px; display: flex; align-items: center; justify-content: center; color: #cbd5e1;">Widget Kalender Aktif</div>
+                    </div>
+                    <div class="card">
+                        <h3>Status Kehadiran</h3>
+                        <div style="text-align: center; padding: 20px;">
+                            <h1 style="font-size: 3.5rem; color: var(--soft-green);">98%</h1>
+                            <p>Sangat Rajin!</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div id="view-management" class="role-section hidden">
+                <div class="card">
+                    <h3><i data-lucide="file-up"></i> Impor Data Massal</h3>
+                    <p style="font-size: 0.85rem; color: var(--text-gray); margin-bottom: 15px;">Unggah file CSV atau Excel untuk memperbarui data siswa.</p>
+                    <div class="upload-zone" onclick="document.getElementById('fileInput').click()">
+                        <i data-lucide="upload-cloud" size="32" color="var(--primary-blue)"></i>
+                        <p id="upload-status">Klik atau seret file ke sini (.csv, .xlsx)</p>
+                        <input type="file" id="fileInput" class="hidden" accept=".csv, .xlsx, .xls" onchange="app.handleUpload(this)">
+                    </div>
+                </div>
+
+                <div class="card">
+                    <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px;">
+                        <h3>Daftar Absensi Siswa</h3>
+                        <div id="admin-tools" class="hidden" style="display: flex; gap: 10px;">
+                            <button class="btn" style="background: #ef4444; color: white; padding: 10px 15px;" onclick="app.exportPDF()"><i data-lucide="file-text" size="18"></i> PDF</button>
+                            <button class="btn" style="background: #10b981; color: white; padding: 10px 15px;" onclick="app.exportExcel()"><i data-lucide="sheet" size="18"></i> Excel</button>
+                        </div>
+                    </div>
+                    <div class="table-wrap">
+                        <table id="attendanceTable">
+                            <thead>
+                                <tr><th>Nama Siswa</th><th>Kelas</th><th>Waktu</th><th>Status</th></tr>
+                            </thead>
+                            <tbody id="tableBody">
+                                </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <div class="grid-2">
+                <div class="card">
+                    <h3>Pusat Bantuan</h3>
+                    <div style="display: flex; flex-direction: column; gap: 12px; margin-top: 15px;">
+                        <button class="btn" style="background: #f1f5f9; justify-content: flex-start;"><i data-lucide="play-circle"></i> Video Tutorial</button>
+                        <button class="btn" style="background: #f1f5f9; justify-content: flex-start;"><i data-lucide="info"></i> Panduan Aplikasi</button>
+                    </div>
+                </div>
+                <div class="card">
+                    <h3>Pengaturan Akun</h3>
+                    <div style="display: flex; flex-direction: column; gap: 12px; margin-top: 15px;">
+                        <button class="btn" style="background: #f1f5f9; justify-content: flex-start;"><i data-lucide="user"></i> Edit Profil</button>
+                        <button class="btn" style="background: #f1f5f9; justify-content: flex-start;"><i data-lucide="key"></i> Ganti Kata Sandi</button>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <script>
+        lucide.createIcons();
+
+        // Data Dummy
+        const dummyData = [
+            { nama: "Budi Santoso", kelas: "X DKV 1", waktu: "07:05", status: "Hadir" },
+            { nama: "Siti Aminah", kelas: "X Akuntansi", waktu: "07:12", status: "Hadir" },
+            { nama: "Andi Wijaya", kelas: "X BD 2", waktu: "-", status: "Izin" },
+            { nama: "Rina Permata", kelas: "X DKV 2", waktu: "07:00", status: "Hadir" }
+        ];
+
+        const app = {
+            login: () => {
+                const roleSel = document.getElementById('role-select');
+                const role = roleSel.value;
+                const user = document.getElementById('username').value || "User";
+
+                document.getElementById('login-page').classList.add('hidden');
+                document.getElementById('dashboard').classList.remove('hidden');
+
+                document.getElementById('user-display').innerText = user.toUpperCase();
+                document.getElementById('role-display').innerText = roleSel.options[roleSel.selectedIndex].text;
+
+                app.route(role);
+                lucide.createIcons();
+            },
+
+            route: (role) => {
+                document.querySelectorAll('.role-section').forEach(s => s.classList.add('hidden'));
+                
+                if (role === 'siswa') {
+                    document.getElementById('view-siswa').classList.remove('hidden');
+                } else {
+                    document.getElementById('view-management').classList.remove('hidden');
+                    app.renderTable();
+                    if (role === 'admin') {
+                        document.getElementById('admin-tools').classList.remove('hidden');
+                    }
+                }
+            },
+
+            renderTable: () => {
+                const tbody = document.getElementById('tableBody');
+                tbody.innerHTML = dummyData.map(row => `
+                    <tr>
+                        <td><strong>${row.nama}</strong></td>
+                        <td>${row.kelas}</td>
+                        <td>${row.waktu}</td>
+                        <td><span style="color: ${row.status === 'Hadir' ? 'var(--soft-green)' : '#f59e0b'}; font-weight: 700;">${row.status}</span></td>
+                    </tr>
+                `).join('');
+            },
+
+            doAbsen: (type) => {
+                alert(`⚜️ Salam Pramuka!\nAbsen ${type} Berhasil dicatat pada jam ${new Date().toLocaleTimeString()}.`);
+            },
+
+            handleUpload: (input) => {
+                const file = input.files[0];
+                if (!file) return;
+
+                const ext = file.name.split('.').pop().toLowerCase();
+                if (['csv', 'xlsx', 'xls'].includes(ext)) {
+                    document.getElementById('upload-status').innerHTML = `<span class="file-info">✔ File Terdeteksi: ${file.name} (Siap Impor)</span>`;
+                    setTimeout(() => alert("Data berhasil diimpor ke sistem!"), 1000);
+                } else {
+                    alert("Format file tidak didukung! Gunakan .csv atau .xlsx");
+                    input.value = "";
+                }
+            },
+
+            exportPDF: () => {
+                const { jsPDF } = window.jspdf;
+                const doc = new jsPDF();
+                doc.text("Rekap Absensi Pramuka Praskhor", 14, 15);
+                doc.autoTable({
+                    head: [['Nama', 'Kelas', 'Waktu', 'Status']],
+                    body: dummyData.map(d => [d.nama, d.kelas, d.waktu, d.status]),
+                    startY: 20
+                });
+                doc.save("Rekap_Absensi_Praskhor.pdf");
+            },
+
+            exportExcel: () => {
+                const worksheet = XLSX.utils.json_to_sheet(dummyData);
+                const workbook = XLSX.utils.book_new();
+                XLSX.utils.book_append_sheet(workbook, worksheet, "Absensi");
+                XLSX.writeFile(workbook, "Rekap_Absensi_Praskhor.xlsx");
+            },
+
+            logout: () => {
+                if (confirm('Keluar dari aplikasi?')) location.reload();
+            }
+        };
+    </script>
+</body>
+</html>
